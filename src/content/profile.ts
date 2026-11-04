@@ -98,7 +98,7 @@ export const education = [
     school: "University of Moratuwa",
     award: "BSc (Hons) in Information Technology",
     period: "2024 – 2028 (expected)",
-    detail: "Third year · CGPA 3.43 / 4.00",
+    detail: "Third year · CGPA 3.34 / 4.00",
   },
   {
     school: "Sujatha Vidyalaya, Matara",
