@@ -1,0 +1,10 @@
+{
+  "name": "Sanduni Liyanage",
+  "short_name": "Sanduni",
+  "description": "Software engineering intern: projects, approach and contact.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13110f",
+  "theme_color": "#13110f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

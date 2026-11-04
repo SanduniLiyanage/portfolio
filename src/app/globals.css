@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+/* Theme and depth are attributes on <html>, set before first paint by the script in layout.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── Tokens ─────────────────────────────────────────────────────────────────────────────────────
+   Contrast against --bg: dark text 16.5:1, muted 7.4:1, accent 7.3:1;
+   light text 15.8:1, muted 6.4:1, accent 5.1:1. */
+:root {
+  color-scheme: light;
+  --bg: #f5f1eb;
+  --surface: #ffffff;
+  --raised: #ece6dd;
+  --line: #dcd4c9;
+  --line-strong: #c4b9ab;
+  --text: #1b1714;
+  --soft: #3b342f;
+  --muted: #5e554e;
+  --accent: #b4400e;
+  --accent-strong: #e8692e;
+  --accent-soft: rgb(180 64 14 / 0.1);
+  --btn: #1b1714;
+  --btn-fg: #f5f1eb;
+  --shadow-card: 0 1px 2px rgb(27 23 20 / 0.05), 0 18px 40px -24px rgb(27 23 20 / 0.28);
+  --shadow-device: 0 40px 80px -36px rgb(27 23 20 / 0.45);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13110f;
+  --surface: #1c1916;
+  --raised: #25211d;
+  --line: #2f2a25;
+  --line-strong: #463e37;
+  --text: #f4efe9;
+  --soft: #e3dcd3;
+  --muted: #aba196;
+  --accent: #ff7a3d;
+  --accent-strong: #ff7a3d;
+  --accent-soft: rgb(255 122 61 / 0.14);
+  --btn: #ff7a3d;
+  --btn-fg: #1a0e07;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 24px 48px -28px rgb(0 0 0 / 0.7);
+  --shadow-device: 0 48px 90px -40px rgb(0 0 0 / 0.85);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-card: var(--shadow-card);
+  --shadow-device: var(--shadow-device);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────────────────────────── */
+/* Anchor links jump straight to their section (no scroll animation), which then starts right
+   under the 72px sticky header. */
+html {
+  background: var(--bg);
+  scroll-padding-top: 72px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-strong);
+  color: #1a0e07;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.font-display {
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
+}
+
+/* Figures line up in columns wherever numbers sit next to each other. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Depth: "quick read" or "deep dive", a flag on <html> ─────────────────────────────────────
+   Both versions are in the page; the flag decides which one is open, so nothing jumps on load
+   and either reading works without JavaScript (quick read is the default). */
+.depth-deep,
+.depth-quick {
+  display: grid;
+  transition:
+    grid-template-rows 0.5s var(--ease-out-soft),
+    opacity 0.35s ease,
+    visibility 0s linear 0.5s;
+}
+.depth-deep > *,
+.depth-quick > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.depth-deep,
+[data-depth="deep"] .depth-quick {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.depth-quick,
+[data-depth="deep"] .depth-deep {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.5s var(--ease-out-soft),
+    opacity 0.45s ease 0.08s,
+    visibility 0s;
+}
+/* Inline hints that only make sense in one mode. */
+[data-depth="deep"] .quick-only,
+[data-depth="quick"] .deep-only {
+  display: none;
+}
+
+/* ── Reveal on scroll (only when JavaScript is running) ─────────────────────────────────────── */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease-out-soft),
+    transform 0.8s var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Theme switch: a circle that grows from the button (View Transitions) ──────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ── Popovers (figure sources) ─────────────────────────────────────────────────────────────── */
+[popover].note-popover {
+  margin: 0;
+  inset: auto;
+  position: fixed;
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s var(--ease-out-soft),
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+[popover].note-popover:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  [popover].note-popover:popover-open {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* ── Small helpers ─────────────────────────────────────────────────────────────────────────── */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s var(--ease-out-soft);
+}
+.link-underline:hover,
+.link-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
