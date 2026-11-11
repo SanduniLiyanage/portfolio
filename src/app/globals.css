@@ -203,6 +203,33 @@ body {
   background-size: 100% 1px;
 }
 
+/* Top-bar links: a quiet line on hover, and an ember underline under the section you are in
+   (aria-current, set by the header as you scroll). */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 0.35s var(--ease-out-soft),
+    background-color 0.2s ease;
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+.nav-link[aria-current]::after {
+  transform: scaleX(1);
+  background: var(--accent);
+}
+
 .scrollbar-none {
   scrollbar-width: none;
 }

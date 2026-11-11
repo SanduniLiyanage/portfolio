@@ -1,21 +1,67 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { nav, site } from "@/content/site";
+import { activeSection } from "@/lib/active-section";
 import { Monogram } from "./monogram";
 import { ThemeToggle } from "./theme-toggle";
 
+/** The sticky header's height; sections start flush under it (scroll-padding-top in globals.css). */
+const HEADER = 72;
+const sectionOf = (href: string) => href.slice(href.indexOf("#") + 1);
+const sectionIds = nav.map((item) => sectionOf(item.href));
+
 export function SiteHeader() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // The section the reader is in, underlined in the nav. A case study sits under Projects.
+  const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 8);
+      if (pathname !== "/") {
+        setCurrent(pathname.startsWith("/projects/") ? "projects" : null);
+        return;
+      }
+      // The phone menu opens inside the sticky header and pushes the page down beneath it, so
+      // while it is open, keep the section it was opened on.
+      if (open) return;
+      const sections = sectionIds.flatMap((id) => {
+        const el = document.getElementById(id);
+        return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
+      });
+      const viewport = window.innerHeight;
+      const atBottom = viewport + window.scrollY >= document.documentElement.scrollHeight - 2;
+      // The line sits a third of the way down the space below the header, so a section lights up
+      // as its heading arrives, not only once it touches the header.
+      setCurrent(activeSection(sections, HEADER + (viewport - HEADER) / 3, viewport, atBottom));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    // Opening deep-dive mode, or an image arriving, moves sections without any scrolling.
+    const resized = new ResizeObserver(schedule);
+    resized.observe(document.body);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      resized.disconnect();
+    };
+  }, [pathname, open]);
+
+  // On the home page the link marks where the reader is; on a case study, the section it belongs to.
+  const currentFor = (href: string) =>
+    current === sectionOf(href) ? (pathname === "/" ? ("location" as const) : true) : undefined;
 
   // Escape closes the menu; following one of its links closes it too (see onClick below).
   useEffect(() => {
@@ -39,7 +85,12 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="hidden items-center gap-8 text-[14.5px] md:flex">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} className="link-underline text-muted transition-colors hover:text-text">
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={currentFor(item.href)}
+              className="nav-link text-muted transition-colors hover:text-text [&[aria-current]]:text-text"
+            >
               {item.label}
             </Link>
           ))}
@@ -79,7 +130,8 @@ export function SiteHeader() {
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              className="flex h-14 items-center border-b border-line font-display text-2xl font-semibold tracking-[-0.02em]"
+              aria-current={currentFor(item.href)}
+              className="flex h-14 items-center border-b border-line font-display text-2xl font-semibold tracking-[-0.02em] [&[aria-current]]:text-accent"
             >
               {item.label}
             </Link>
