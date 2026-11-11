@@ -265,9 +265,12 @@ export const projects: Project[] = [
       "Feature flags and remote configuration: ship code turned off, then decide at runtime who sees it, without redeploying.",
     kind: "solo",
     period: "Sep 2026 – now",
-    status: "In progress · v0.1",
+    status: "v0.1.0 released · v0.2 on main",
     stack: ["Java 25", "Spring Boot", "Spring Security", "PostgreSQL", "Flyway", "React", "TypeScript", "Docker", "Testcontainers"],
-    links: [{ label: "Code", href: gh("SanduniLiyanage/flaglane") }],
+    links: [
+      { label: "Code", href: gh("SanduniLiyanage/flaglane") },
+      { label: "SDK on npm", href: "https://www.npmjs.com/package/@flaglane/sdk" },
+    ],
     architecture: {
       tiers: [
         {
@@ -279,23 +282,23 @@ export const projects: Project[] = [
           ],
         },
         {
-          label: "Spring Boot API",
+          label: "Spring Boot API · one or more instances",
           nodes: [
             { name: "Management API · /api/**", lines: ["JWT, Spring Security", "flags, rules, keys, audit"] },
-            { name: "Serving API · /sdk/**", lines: ["hashed API keys, rate limits", "ETag + gzip, 304 when unchanged"] },
-            { name: "Ruleset cache", lines: ["in process", "rebuilt after every write"] },
+            { name: "Serving API · /sdk/**", lines: ["hashed API keys, rate limits", "ETag + gzip, 304 when unchanged", "SSE stream of ruleset versions"] },
+            { name: "Ruleset cache", lines: ["in process, on each instance", "rebuilt after every write"] },
           ],
         },
         {
           label: "Data",
           nodes: [
-            { name: "PostgreSQL", lines: ["Flyway migrations, two roles", "app role has no DDL rights", "append-only audit log"], kind: "store" },
+            { name: "PostgreSQL", lines: ["Flyway migrations, two roles", "append-only audit log", "NOTIFY keeps instances in step"], kind: "store" },
           ],
         },
       ],
-      links: ["JWT → /api/** · API key → /sdk/** · the SDK polls every 5 s", "one service layer"],
+      links: ["JWT → /api/** · API key → /sdk/** · the SDK streams, or polls every 5 s", "one service layer"],
       caption:
-        "Two API surfaces, deliberately separate: the dashboard may show an error, the SDK must degrade silently. If the API is down, the SDK keeps serving its last ruleset.",
+        "Two API surfaces, deliberately separate: the dashboard may show an error, the SDK must degrade silently. If the API is down, the SDK keeps serving its last ruleset. Each write announces itself through PostgreSQL, so every instance rebuilds its cache and tells its streams.",
     },
     cover: {
       src: "/images/flaglane/flag-light.webp",
@@ -307,8 +310,8 @@ export const projects: Project[] = [
     },
     highlights: [
       "A Spring Boot API and a React dashboard for flags, targeting rules, user overrides, percentage rollouts and a kill switch.",
-      "A TypeScript SDK that evaluates in memory, p99 under 4 µs, and picks up changes within five seconds.",
-      "If Flaglane goes down, applications keep running on the last ruleset they had.",
+      "A TypeScript SDK that evaluates in memory, p99 under 4 µs, and hears of a change over a live stream in about 30 ms.",
+      "If Flaglane goes down, applications keep running on the last ruleset they had. Released as v0.1.0: an image for x86-64 and Arm, and the SDK on npm.",
     ],
     deep: [
       {
@@ -316,8 +319,8 @@ export const projects: Project[] = [
         body: "MurmurHash3 of salt and user key, mod 10,000, identical in Java and TypeScript and checked against vectors from the C reference. Raising a rollout never takes a feature away.",
       },
       {
-        title: "Cheap to poll",
-        body: "An ETag on the ruleset, so an unchanged poll is an empty 304, and the ruleset gzipped once when it is built: 506 KiB sent as 8 KiB.",
+        title: "Told, not asking",
+        body: "A Server-Sent Events stream names each new ruleset version; without one, an ETag makes an unchanged poll an empty 304. Gzipped once when built: 506 KiB sent as 8 KiB.",
       },
       {
         title: "Locked down by default",
@@ -328,7 +331,7 @@ export const projects: Project[] = [
         body: "A benchmark doc that records the hardware, the commit and the method behind every number, including the one target it still misses.",
       },
     ],
-    how: "p99 under 4 µs in memory · 5 s ETag polling · keeps serving the last ruleset if the API is down",
+    how: "p99 under 4 µs in memory · changes over SSE in ~30 ms, 5 s polling without · keeps serving the last ruleset if the API is down",
     figures: ["flaglaneP99", "flaglanePropagation", "flaglaneTests", "flaglaneDecisions"],
     sections: [
       {
@@ -348,8 +351,8 @@ export const projects: Project[] = [
       {
         title: "When Flaglane is down",
         body: [
-          "The SDK downloads its environment's full ruleset once, evaluates every flag in memory, and polls every five seconds for changes, which costs an empty response while nothing has changed. If Flaglane cannot be reached, the application keeps running on the last ruleset it had, and failing that, on the default written in code. Flaglane being down must never take an application down.",
-          "The demo shop below shows it end to end: a rollout raised from 30% to 60% lights more of the 100 visitors and turns none off, and with the API stopped, the shop carries on.",
+          "The SDK downloads its environment's full ruleset once and evaluates every flag in memory. It holds a stream to Flaglane that names each new version of the ruleset, so a change, the kill switch included, is in use within moments; whenever it has no stream, it polls every five seconds, which costs an empty response while nothing has changed. If Flaglane cannot be reached, the application keeps running on the last ruleset it had, and failing that, on the default written in code. Flaglane being down must never take an application down.",
+          "The demo shop below shows it end to end: a rollout raised from 30% to 60% lights more of the 100 visitors and turns none off, and with the API stopped, the shop carries on. CI runs the shop on every push and fails unless a change reaches it within a second over its stream, within the poll interval without one, and it keeps working with the API stopped.",
         ],
         shots: [
           {
@@ -395,6 +398,21 @@ export const projects: Project[] = [
         ],
       },
       {
+        title: "Releasing it",
+        body: [
+          "Version 0.1.0 went out on 9 November 2026: a container image on GitHub's registry, built for x86-64 and Arm with a provenance attestation and an SBOM, and the SDK on npm, published through npm's staged publishing and approved with two-factor authentication. After publishing, the release workflow pulls the image and runs it on an x86-64 and an Arm machine, as anyone would.",
+          "Version 0.2 is built and passing CI on main, with its release notes written: changes reach applications over a stream, and several instances can run behind one address. It is not tagged yet, so the published image and SDK are still 0.1.0.",
+        ],
+      },
+      {
+        title: "Several instances, one truth",
+        deep: true,
+        body: [
+          "Each write's own transaction calls pg_notify before it commits, naming the environment or API key it changed. Every instance listens on a connection of its own: it rebuilds an announced environment, which tells its streams, and reloads its keys on an announced key, so a key revoked through one instance is refused by all of them. Each time it reconnects it catches up on what it missed, and a reconciliation every minute stays as the backstop.",
+          "One test runs two instances side by side: a key, a change and a stream event cross between them within a second, a revoke through one is refused by the other, and an instance cut off from the database catches up.",
+        ],
+      },
+      {
         title: "Security decisions",
         deep: true,
         body: [
@@ -416,7 +434,7 @@ export const projects: Project[] = [
         title: "Measured, with the method",
         deep: true,
         body: [
-          "Every figure in the benchmark doc records how it was produced, on what hardware and against which commit. In-process evaluation meets its 25 µs budget with room to spare: p99 about 1 µs in the server's engine and 2.4 to 3.9 µs in the SDK. A change reaches a polling SDK within five seconds.",
+          "Every figure in the benchmark doc records how it was produced, on what hardware and against which commit. In-process evaluation meets its 25 µs budget with room to spare: p99 about 1 µs in the server's engine and 2.4 to 3.9 µs in the SDK. Over 200 changes, a streaming SDK held the new ruleset 27 to 30 ms after the change was sent at the median and 150 ms at worst, most of it the server's own write; a polling one, within five seconds.",
           "Serving the full ruleset meets its 50 ms target for one client, but not yet for sixteen at once: p99 43 to 65 ms after compression, above target in three runs of four. That row stays in the table.",
         ],
       },
@@ -425,13 +443,13 @@ export const projects: Project[] = [
         deep: true,
         body: [
           "No regular-expression targeting: neither Java nor JavaScript can put a timeout on a regex match, so a bad pattern would stall the thread evaluating it, which with in-process evaluation is the application's thread. CONTAINS, STARTS_WITH and ENDS_WITH cover the cases instead.",
-          "Version 0.1 also leaves out multivariate flags, streaming updates (designed, cut for five-second polling) and horizontal scaling: the ruleset cache lives in process, so a second instance could serve stale flags until PostgreSQL LISTEN/NOTIFY lands. Each of these is a recorded decision, not an oversight.",
+          "Version 0.x also leaves out multivariate flags, experiment statistics and rate limits shared between instances. Streaming and running several instances were cut from 0.1 to ship it on time, then built for 0.2. Each of these is a recorded decision, not an oversight.",
         ],
       },
     ],
     limits: [
-      "v0.x runs as a single API instance; LISTEN/NOTIFY is the planned fix.",
-      "Updates arrive by polling every five seconds; Server-Sent Events are designed but not in v0.1.",
+      "Streaming and several instances are on main and pass CI, but v0.2.0 is not tagged yet: the published image and the SDK on npm are 0.1.0.",
+      "Rate limits are per instance: across n instances, a key may spend up to n allowances.",
       "Signing out discards the dashboard's token in the browser; there is no server-side revocation list yet.",
     ],
   },
@@ -837,16 +855,17 @@ export const projects: Project[] = [
     period: "Oct 2026 – now",
     status: "In progress",
     context: "Enterprise Application Development, University of Moratuwa",
-    myPart: "The parcel service: bookings, merchant orders, tracking numbers, the status state machine and a reliable event outbox, with its design diagrams.",
-    credits: "The gateway, the other six services and the frontend are built by the rest of the team.",
-    stack: ["Java 21", "Spring Boot", "PostgreSQL", "Flyway", "RabbitMQ", "JUnit"],
+    myPart: "The parcel service (bookings, merchant orders, tracking numbers, the status state machine, a reliable event outbox and live tracking) with its design diagrams, and the customer screens: booking, My deliveries and the public tracking page.",
+    credits: "The gateway, the other six services and the dispatcher, courier, merchant and admin screens are built by the rest of the team.",
+    stack: ["Java 21", "Spring Boot", "PostgreSQL", "Flyway", "RabbitMQ", "JUnit", "Testcontainers", "React", "TypeScript", "Vitest"],
     links: [{ label: "Code", href: gh("Sachintha-dilshan49/SwiftDrop") }],
     architecture: {
       tiers: [
         {
-          label: "Clients",
+          label: "Clients · one React app",
           nodes: [
-            { name: "React app", lines: ["customers, dispatchers, couriers", "REST + live tracking (SSE)"] },
+            { name: "Customer screens", lines: ["booking, My deliveries", "live tracking page (SSE)"], mine: true },
+            { name: "Staff screens", lines: ["dispatchers, couriers", "merchants, admins"] },
             { name: "Partner stores", lines: ["merchant API, webhooks"], kind: "external" },
           ],
         },
@@ -855,7 +874,7 @@ export const projects: Project[] = [
           nodes: [
             { name: "auth", lines: ["JWT"] },
             { name: "pricing", lines: ["fees, routes"] },
-            { name: "parcel", lines: ["bookings, tracking numbers", "state machine, outbox"], mine: true },
+            { name: "parcel", lines: ["bookings, tracking numbers", "state machine, outbox", "live tracking, PDF receipts"], mine: true },
             { name: "dispatch", lines: ["couriers, proofs"] },
             { name: "merchant", lines: ["partner API"] },
             { name: "notification", lines: ["email, SMS, webhooks"] },
@@ -865,7 +884,7 @@ export const projects: Project[] = [
         {
           label: "Integration and data",
           nodes: [
-            { name: "RabbitMQ", lines: ["parcel.events exchange", "notification and webhook queues"] },
+            { name: "RabbitMQ", lines: ["parcel.events exchange", "notification, webhook and tracking queues"] },
             { name: "PostgreSQL", lines: ["one database per service"], kind: "store" },
             { name: "Redis · MinIO", lines: ["MinIO holds delivery proofs"], kind: "store" },
           ],
@@ -873,7 +892,7 @@ export const projects: Project[] = [
       ],
       links: ["api-gateway: JWT check, routing, rate limits", "ParcelStatusChanged events"],
       caption:
-        "Seven services behind one gateway, talking through events. Highlighted: the parcel service, my part. My own component diagram of it is at the top of the page.",
+        "Seven services behind one gateway, talking through events. Highlighted: my parts, the parcel service and the customer screens. My own component diagram of the service is at the top of the page.",
     },
     cover: {
       src: "/images/swiftdrop/state.webp",
@@ -891,8 +910,8 @@ export const projects: Project[] = [
     },
     highlights: [
       "Customers book parcels and partner stores create orders through an API; each parcel gets a tracking number and a price from the pricing service.",
-      "A state machine decides which status changes are allowed, and who may make them.",
-      "Every change writes its history and an outbox event in one transaction, so notifications, webhooks and live tracking never miss one.",
+      "A state machine decides which status changes are allowed and who may make them, and every change writes its history and an outbox event in one transaction, so notifications, webhooks and live tracking never miss one.",
+      "Anyone with a tracking number can follow a parcel live on a phone-first page, which shows its progress and no personal data.",
     ],
     deep: [
       {
@@ -900,8 +919,8 @@ export const projects: Project[] = [
         body: "Status, history row and ParcelStatusChanged event commit together; the event is published to RabbitMQ afterwards, so none is lost.",
       },
       {
-        title: "Refusals that explain",
-        body: "Wrong token 401, wrong role 403, unknown parcel 404, skipped or reversed status 409, as RFC 7807 problem details.",
+        title: "Live, and public-safe",
+        body: "Server-Sent Events: a snapshot, then one event per change, read once per event from its queue. No names, phones, addresses or notes.",
       },
       {
         title: "Designed first",
@@ -909,10 +928,10 @@ export const projects: Project[] = [
       },
       {
         title: "Tested as it grows",
-        body: "102 tests so far, under the repository's 70% coverage gate in every build.",
+        body: "229 tests: 166 for the service, on real PostgreSQL and RabbitMQ via Testcontainers among them, and 63 for the screens.",
       },
     ],
-    how: "Outbox event per status change · state machine with RFC 7807 refusals · 102 tests",
+    how: "Outbox event per status change · live tracking over SSE · state machine with RFC 7807 refusals · 229 tests",
     sections: [
       {
         title: "The platform",
@@ -923,8 +942,8 @@ export const projects: Project[] = [
       {
         title: "My part: the parcel service",
         body: [
-          "I own the parcel service. It takes customer bookings and merchant orders, issues tracking numbers, asks the pricing service for the fee with its route, speed and breakdown, stores recipients, lists and shows parcels, and moves them through their statuses.",
-          "Every transition happens in one database transaction: the parcel's status, a history row (who, in what role, when, with what note or proof) and an outbox event. The event later drives email and SMS, the merchant's webhook, report counters and the live tracking page, and because it was written in the same transaction, none of them can miss a change.",
+          "I own the parcel service. It takes customer bookings and merchant orders, issues tracking numbers, asks the pricing service for the fee with its route, speed and breakdown, stores recipients, lists and shows parcels, builds a PDF receipt with the fee breakdown, and moves parcels through their statuses.",
+          "A state machine decides which transitions are allowed and who may make them, and a refused one explains itself as an RFC 7807 problem: wrong token 401, wrong role 403, unknown parcel 404, a skipped or reversed status 409. Every transition happens in one database transaction: the parcel's status, a history row (who, in what role, when, with what note or proof) and an outbox event. The event later drives email and SMS, the merchant's webhook, report counters and the live tracking page, and because it was written in the same transaction, none of them can miss a change.",
         ],
         shots: [
           {
@@ -935,6 +954,19 @@ export const projects: Project[] = [
             frame: "card",
             caption: "The status lifecycle I designed before writing the state machine.",
           },
+        ],
+      },
+      {
+        title: "Live tracking, end to end",
+        body: [
+          "Each status change reaches the tracking queue as an event, and the parcel service pushes it to every browser following that parcel over Server-Sent Events. A stream opens with a snapshot of the parcel, then gets one event per change, and closes once the parcel is delivered or failed. Anyone with the tracking number may watch, so what it carries is deliberately thin: the status and its history, size and weight, and no IDs, names, phone numbers, addresses or notes.",
+          "The consumer stores each event's ID before pushing it, so a message delivered twice reaches no browser twice. A heartbeat keeps idle streams open through proxies, streams are capped per parcel and per instance, and a browser that reconnects gets a fresh snapshot rather than a replay.",
+        ],
+      },
+      {
+        title: "The customer screens",
+        body: [
+          "I also built the screens customers use, in the team's React and TypeScript app: a booking form with its zones and validation rules, which never sends a fee because the service asks the pricing service for it; My deliveries, with each parcel's details and history; and the public tracking page, phone-first, which says when it is live and updates itself as the status changes.",
         ],
       },
       {
@@ -954,7 +986,11 @@ export const projects: Project[] = [
         ],
       },
     ],
-    limits: ["In progress: the parcel service is built and tested, and the platform as a whole is not yet deployed."],
+    limits: [
+      "In progress: the parcel service and the customer screens are built and tested, and the platform as a whole is not yet deployed.",
+      "Live tracking streams are held in memory on one instance; running several would need a queue per instance, which Compose's single instance does not.",
+      "The receipt PDF can be downloaded through the API, but no screen offers it yet.",
+    ],
   },
   {
     slug: "corehr",

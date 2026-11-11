@@ -52,21 +52,21 @@ const figureData = {
     href: `${flaglane}/blob/main/docs/BENCHMARKS.md`,
   },
   flaglanePropagation: {
-    value: "< 5 s",
-    label: "for a change to reach a running app",
-    source: "100 changes through the management API; p99 4.93 s, longest 4.94 s",
+    value: "30 ms",
+    label: "median for a change to reach a running app, over its stream",
+    source: "200 changes through the management API, 9 Nov 2026 @ 00eff07: median 27 to 30 ms, slowest 150 ms; by polling, within 4.92 s",
     href: `${flaglane}/blob/main/docs/BENCHMARKS.md`,
   },
   flaglaneTests: {
-    value: "447",
+    value: "490",
     label: "JUnit tests, run against real PostgreSQL",
-    source: "@Test and @ParameterizedTest methods in backend/, via Testcontainers in CI",
+    source: "@Test and @ParameterizedTest methods in backend/ on main @ 68e7db6, 10 Nov 2026, via Testcontainers in CI",
     href: `${flaglane}/tree/main/backend/src/test`,
   },
   flaglaneDecisions: {
-    value: "35",
+    value: "41",
     label: "architecture decisions written down",
-    source: "ADR-001 onwards in docs/DECISIONS.md",
+    source: "ADR-001 to ADR-041 in docs/DECISIONS.md, as of 10 Nov 2026",
     href: `${flaglane}/blob/main/docs/DECISIONS.md`,
   },
   aurora: {

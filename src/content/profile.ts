@@ -26,7 +26,7 @@ export const principles = [
   },
   {
     title: "Write decisions down",
-    body: "Thirty-five architecture decision records in Flaglane, an errata file in Moneyora for every place the code departs from its spec, and diagrams before code in SwiftDrop. The reasoning outlives my memory of it.",
+    body: "Forty-one architecture decision records in Flaglane, an errata file in Moneyora for every place the code departs from its spec, and diagrams before code in SwiftDrop. The reasoning outlives my memory of it.",
     evidence: [
       { label: "Flaglane decisions", href: "https://github.com/SanduniLiyanage/flaglane/blob/main/docs/DECISIONS.md" },
       { label: "Moneyora errata", href: "https://github.com/SanduniLiyanage/Moneyora/blob/main/docs/SPEC_ERRATA.md" },
@@ -120,7 +120,7 @@ export const toolbox = [
     group: "Languages",
     tools: [
       { name: "Java", in: ["Flaglane", "SwiftDrop"] },
-      { name: "TypeScript", in: ["Flaglane", "Waypoint"] },
+      { name: "TypeScript", in: ["Flaglane", "Waypoint", "SwiftDrop"] },
       { name: "Dart", in: ["Moneyora"] },
       { name: "Python", in: ["FairReach", "CoreHR"] },
       { name: "JavaScript", in: ["Sentrio"] },
@@ -141,7 +141,7 @@ export const toolbox = [
   {
     group: "Frontend and mobile",
     tools: [
-      { name: "React", in: ["Flaglane", "Sentrio"] },
+      { name: "React", in: ["Flaglane", "SwiftDrop", "Sentrio"] },
       { name: "Next.js", in: ["Waypoint", "CoreHR", "this site"] },
       { name: "Flutter · Riverpod", in: ["Moneyora"] },
       { name: "PWA · IndexedDB", in: ["Waypoint"] },
@@ -165,7 +165,7 @@ export const toolbox = [
       { name: "JUnit · Testcontainers", in: ["Flaglane", "SwiftDrop"] },
       { name: "flutter_test", in: ["Moneyora"] },
       { name: "pytest", in: ["FairReach"] },
-      { name: "Vitest", in: ["Flaglane", "this site"] },
+      { name: "Vitest", in: ["Flaglane", "SwiftDrop", "this site"] },
       { name: "GitHub Actions", in: ["Moneyora", "Flaglane"] },
       { name: "Docker", in: ["Flaglane"] },
     ],
