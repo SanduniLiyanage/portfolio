@@ -852,13 +852,16 @@ export const projects: Project[] = [
     tagline: "An island-wide courier platform: live tracking, a merchant API with webhooks, dispatch and courier apps, as Spring Boot microservices.",
     kind: "team",
     team: "Team of 9",
-    period: "Oct 2026 – now",
-    status: "In progress",
+    period: "Oct – Dec 2026",
+    status: "Live",
     context: "Enterprise Application Development, University of Moratuwa",
     myPart: "The parcel service (bookings, merchant orders, tracking numbers, the status state machine, a reliable event outbox and live tracking) with its design diagrams, and the customer screens: booking, My deliveries and the public tracking page.",
-    credits: "The gateway, the other six services and the dispatcher, courier, merchant and admin screens are built by the rest of the team.",
+    credits: "The gateway, the other six services, the dispatcher, courier, merchant and admin screens, and the Kubernetes deployment were built by the rest of the team.",
     stack: ["Java 21", "Spring Boot", "PostgreSQL", "Flyway", "RabbitMQ", "JUnit", "Testcontainers", "React", "TypeScript", "Vitest"],
-    links: [{ label: "Code", href: gh("Sachintha-dilshan49/SwiftDrop") }],
+    links: [
+      { label: "Live site", href: "https://swiftdrop.space" },
+      { label: "Code", href: gh("Sachintha-dilshan49/SwiftDrop") },
+    ],
     architecture: {
       tiers: [
         {
@@ -936,7 +939,7 @@ export const projects: Project[] = [
       {
         title: "The platform",
         body: [
-          "SwiftDrop is a courier platform for the whole island: customers book and track parcels live, partner stores create orders through an API and receive webhooks, and dispatchers assign parcels to couriers. Seven Spring Boot services sit behind one gateway and talk through RabbitMQ events. Nine of us are building it for Enterprise Application Development, and it is in progress.",
+          "SwiftDrop is a courier platform for the whole island: customers book and track parcels live, partner stores create orders through an API and receive webhooks, and dispatchers assign parcels to couriers. Seven Spring Boot services sit behind one gateway and talk through RabbitMQ events. Nine of us built it for Enterprise Application Development, and it runs live at swiftdrop.space: GitHub Actions builds an image for each service and Helm deploys them to a Kubernetes (k3s) server on AWS Lightsail.",
         ],
       },
       {
@@ -987,7 +990,6 @@ export const projects: Project[] = [
       },
     ],
     limits: [
-      "In progress: the parcel service and the customer screens are built and tested, and the platform as a whole is not yet deployed.",
       "Live tracking streams are held in memory on one instance; running several would need a queue per instance, which Compose's single instance does not.",
       "The receipt PDF can be downloaded through the API, but no screen offers it yet.",
     ],
